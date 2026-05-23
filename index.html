@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="theme-color" content="#F5A623"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="TravelLog"/>
+<meta name="description" content="Personal travel planning & journey logger"/>
+<title>TravelLog</title>
+<link rel="manifest" href="/manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#07070F;--surface:#0F0F1A;--card:#13131F;--card2:#1A1A28;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --amber:#F5A623;--amber-dim:rgba(245,166,35,0.12);--amber-glow:rgba(245,166,35,0.25);
+  --green:#22C55E;--green-dim:rgba(34,197,94,0.12);
+  --red:#F43F5E;--red-dim:rgba(244,63,94,0.1);
+  --blue:#3B82F6;--blue-dim:rgba(59,130,246,0.12);
+  --purple:#A855F7;--purple-dim:rgba(168,85,247,0.12);
+  --text:#E8E8F2;--muted:#6B7080;--muted2:#3A3A50;
+  --sw:248px;--r:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;overflow-x:hidden;}
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sw);min-height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;transition:transform .3s ease;}
+.logo-wrap{padding:26px 20px 20px;border-bottom:1px solid var(--border);}
+.logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.logo span{color:var(--amber);}
+.logo-sub{font-size:9px;color:var(--muted);letter-spacing:2.5px;text-transform:uppercase;margin-top:4px;}
+.nav{padding:16px 10px;display:flex;flex-direction:column;gap:2px;flex:1;overflow-y:auto;}
+.nav-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);padding:10px 12px 4px;}
+.ni{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:500;color:var(--muted);transition:all .15s;text-decoration:none;border:none;background:none;width:100%;text-align:left;font-family:'Plus Jakarta Sans',sans-serif;}
+.ni:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+.ni.active{background:var(--amber-dim);color:var(--amber);}
+.ni.ai.active{background:var(--purple-dim);color:var(--purple);}
+.ni .ic{font-size:14px;width:17px;text-align:center;}
+.ni .badge-pill{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:100px;min-width:18px;text-align:center;}
+.sf{padding:12px;border-top:1px solid var(--border);}
+.user-pill{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:9px;background:var(--card);cursor:pointer;transition:background .15s;}
+.user-pill:hover{background:var(--card2);}
+.uav{width:28px;height:28px;border-radius:50%;background:var(--amber);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#000;}
+.uname{font-size:12px;font-weight:600;}
+.urole{font-size:10px;color:var(--muted);}
+
+/* ── INSTALL BANNER ── */
+.install-banner{background:linear-gradient(135deg,rgba(245,166,35,.15),rgba(168,85,247,.1));border:1px solid rgba(245,166,35,.25);border-radius:9px;padding:10px 12px;margin:8px 10px;display:none;align-items:center;gap:8px;}
+.install-banner.show{display:flex;}
+.ib-text{font-size:11px;flex:1;color:var(--text);}
+.ib-text strong{display:block;font-size:12px;margin-bottom:1px;}
+.ib-btn{background:var(--amber);color:#000;border:none;border-radius:6px;font-size:11px;font-weight:700;padding:6px 10px;cursor:pointer;white-space:nowrap;font-family:'Plus Jakarta Sans',sans-serif;}
+
+/* ── PROX ALERT ── */
+.prox-toast{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.prox-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px 16px;box-shadow:0 8px 32px rgba(0,0,0,.6);pointer-events:all;min-width:260px;max-width:320px;animation:slideIn .3s ease;transition:opacity .3s;}
+.prox-card.warn{border-color:rgba(245,166,35,.4);}
+.prox-card.danger{border-color:rgba(244,63,94,.4);}
+.prox-card.info{border-color:rgba(59,130,246,.3);}
+.pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.pc-title{font-size:12px;font-weight:700;}
+.pc-dist{font-size:10px;color:var(--amber);font-weight:600;}
+.pc-body{font-size:11px;color:var(--muted);line-height:1.5;}
+.pc-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px;line-height:1;}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* ── MAIN ── */
+.main{margin-left:var(--sw);flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.view{display:none;flex-direction:column;flex:1;}
+.view.active{display:flex;}
+
+/* ── TOPBAR ── */
+.topbar{padding:16px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:rgba(7,7,15,.93);backdrop-filter:blur(16px);z-index:50;}
+.tb-left{display:flex;align-items:center;gap:12px;}
+.tb-left h1{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;letter-spacing:-0.5px;}
+.tb-left p{font-size:11px;color:var(--muted);margin-top:1px;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.hbg{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:6px;background:none;border:none;}
+.hbg span{display:block;width:20px;height:2px;background:var(--text);border-radius:2px;}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 15px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;}
+.btn-a{background:var(--amber);color:#000;} .btn-a:hover{background:#fbbe4a;transform:translateY(-1px);}
+.btn-a:disabled{background:var(--muted2);color:var(--muted);cursor:not-allowed;transform:none;}
+.btn-p{background:var(--purple);color:#fff;} .btn-p:hover{background:#B96EFF;transform:translateY(-1px);}
+.btn-p:disabled{background:var(--muted2);color:var(--muted);cursor:not-allowed;transform:none;}
+.btn-o{background:transparent;color:var(--text);border:1px solid var(--border2);} .btn-o:hover{background:var(--card);}
+.btn-g{background:transparent;color:var(--muted);border:1px solid var(--border);font-size:11px;padding:6px 11px;} .btn-g:hover{color:var(--text);border-color:var(--border2);}
+.btn-r{background:var(--red-dim);color:var(--red);border:1px solid rgba(244,63,94,.2);font-size:11px;padding:6px 11px;} .btn-r:hover{background:rgba(244,63,94,.18);}
+.btn-sm{padding:6px 12px;font-size:11px;}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:100px;font-size:11px;font-weight:600;}
+.b-act{background:var(--green-dim);color:var(--green);border:1px solid rgba(34,197,94,.2);}
+.b-ai{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,.2);}
+.b-pln{background:var(--blue-dim);color:var(--blue);border:1px solid rgba(59,130,246,.2);}
+.b-don{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,.2);}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* ── CONTENT ── */
+.content{padding:24px 28px;flex:1;}
+.sec-title{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;}
+
+/* ── STATS ── */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px;transition:border-color .2s;}
+.sc:hover{border-color:var(--amber-glow);}
+.sl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.sv{font-family:'Syne',sans-serif;font-size:21px;font-weight:700;}
+.ss{font-size:10px;color:var(--muted);margin-top:2px;}
+.sa{color:var(--amber);}
+
+/* ── PROGRESS ── */
+.prog-sec{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;margin-bottom:20px;}
+.prog-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.prog-pct{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--amber);}
+.prog-bar{width:100%;height:5px;background:rgba(255,255,255,.05);border-radius:100px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--amber),#ffd97a);border-radius:100px;width:0%;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.prog-dots{display:flex;justify-content:space-between;margin-top:8px;}
+.pd{font-size:9px;color:var(--muted);text-align:center;flex:1;}
+.pd.done{color:var(--amber);}
+
+/* ── BODY GRID ── */
+.body-grid{display:grid;grid-template-columns:1fr 390px;gap:20px;align-items:start;}
+
+/* ── TIMELINE ── */
+.tl{display:flex;flex-direction:column;}
+.tli{display:flex;gap:13px;}
+.tll{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0;}
+.tln{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Syne',sans-serif;z-index:2;flex-shrink:0;border:2px solid transparent;transition:all .3s;}
+.tln.done{background:var(--amber-dim);border-color:var(--amber);color:var(--amber);}
+.tln.cur{background:var(--green-dim);border-color:var(--green);color:var(--green);animation:glow 2s infinite;}
+.tln.up{background:var(--card);border-color:var(--border);color:var(--muted);}
+.tln.dst{background:linear-gradient(135deg,#F5A623,#ffd97a);border-color:var(--amber);color:#000;}
+@keyframes glow{0%,100%{box-shadow:0 0 0 5px rgba(34,197,94,.08);}50%{box-shadow:0 0 0 9px rgba(34,197,94,.04);}}
+.tlln{width:2px;flex:1;min-height:14px;background:var(--border);margin:3px 0;}
+.tlln.done{background:rgba(245,166,35,.3);}
+.tlln.hide{visibility:hidden;}
+.tlc{flex:1;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:9px;transition:all .2s;}
+.tlc:hover{border-color:rgba(245,166,35,.18);transform:translateX(2px);}
+.tlc.curc{border-color:rgba(34,197,94,.22);background:linear-gradient(135deg,var(--card),rgba(34,197,94,.02));}
+.tlc.dstc{border-color:rgba(245,166,35,.32);background:linear-gradient(135deg,var(--card),rgba(245,166,35,.04));}
+.tlch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
+.tln2{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:-.3px;}
+.tld2{font-size:10px;font-weight:600;padding:3px 8px;border-radius:100px;background:var(--amber-dim);color:var(--amber);white-space:nowrap;margin-left:6px;}
+.tld2.g{background:var(--green-dim);color:var(--green);}
+.tlp{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:9px;}
+.tlinks{display:flex;flex-wrap:wrap;gap:4px;}
+.mlink{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:5px;background:var(--blue-dim);color:#60A5FA;border:1px solid rgba(59,130,246,.14);font-size:10px;font-weight:500;text-decoration:none;transition:all .15s;}
+.mlink:hover{background:rgba(59,130,246,.18);transform:translateY(-1px);}
+.gmlink{background:rgba(234,67,53,.1);color:#EA4335;border-color:rgba(234,67,53,.15);}
+.gmlink:hover{background:rgba(234,67,53,.18);}
+.ab{margin-top:7px;padding:7px 10px;border-radius:7px;font-size:11px;line-height:1.5;display:flex;align-items:flex-start;gap:5px;}
+.ab.w{background:var(--red-dim);border:1px solid rgba(244,63,94,.14);color:#FB7185;}
+.ab.i{background:var(--blue-dim);border:1px solid rgba(59,130,246,.14);color:#93C5FD;}
+.ab.t{background:var(--amber-dim);border:1px solid rgba(245,166,35,.14);color:#FCD34D;}
+
+/* ── MAP PANEL ── */
+.map-panel{position:sticky;top:80px;}
+.map-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.map-hdr{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:6px;}
+.map-title{font-size:12px;font-weight:600;}
+.gps-chip{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--green);background:var(--green-dim);padding:4px 8px;border-radius:100px;}
+#map{width:100%;height:290px;}
+.map-ftr{padding:9px 15px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.coords{font-size:10px;color:var(--muted);}
+.coords span{color:var(--amber);}
+.map-btns{display:flex;gap:6px;}
+.map-btn{font-size:10px;padding:4px 10px;border-radius:5px;background:var(--amber-dim);color:var(--amber);border:1px solid rgba(245,166,35,.18);cursor:pointer;font-weight:600;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;}
+.map-btn:hover{background:var(--amber-glow);}
+.map-btn.gm{background:rgba(234,67,53,.1);color:#EA4335;border-color:rgba(234,67,53,.15);}
+.map-btn.gm:hover{background:rgba(234,67,53,.18);}
+.map-leg{padding:8px 15px 0;display:flex;flex-wrap:wrap;gap:10px;}
+.li{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted);}
+.ld{width:7px;height:7px;border-radius:50%;}
+.notif-btn{padding:7px 14px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid rgba(245,166,35,.25);background:var(--amber-dim);color:var(--amber);transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;width:100%;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;}
+.notif-btn:hover{background:var(--amber-glow);}
+.notif-btn.on{background:var(--green-dim);color:var(--green);border-color:rgba(34,197,94,.25);}
+
+/* ── NOTES ── */
+.notes-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px;}
+.notes-card textarea{width:100%;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;padding:10px 11px;resize:vertical;min-height:75px;outline:none;transition:border-color .2s;line-height:1.6;}
+.notes-card textarea:focus{border-color:rgba(245,166,35,.3);}
+.notes-card textarea::placeholder{color:var(--muted2);}
+.notes-actions{display:flex;justify-content:flex-end;margin-top:7px;gap:7px;}
+
+/* ── ALL TRIPS ── */
+.trips-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.trip-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.trip-card:hover{border-color:rgba(245,166,35,.25);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.trip-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--amber),#ffd97a);opacity:0;transition:opacity .2s;}
+.trip-card:hover::before,.trip-card.active-trip::before{opacity:1;}
+.tc-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+.tc-route{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:-.3px;}
+.tc-date{font-size:10px;color:var(--muted);margin-top:3px;}
+.tc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;}
+.ts{background:var(--card2);border-radius:7px;padding:8px;text-align:center;}
+.ts-v{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--amber);}
+.ts-l{font-size:9px;color:var(--muted);margin-top:1px;}
+.tc-prog-bar{width:100%;height:4px;background:rgba(255,255,255,.05);border-radius:100px;overflow:hidden;margin-bottom:10px;}
+.tc-prog-fill{height:100%;background:linear-gradient(90deg,var(--amber),#ffd97a);border-radius:100px;}
+.tc-actions{display:flex;gap:6px;margin-top:4px;}
+.tc-actions .btn{flex:1;font-size:11px;padding:7px 10px;}
+
+/* ── ADD TRIP ── */
+.form-wrap{max-width:800px;}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.fl{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.3px;}
+.fi,.fs,.fta{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;padding:10px 12px;outline:none;transition:border-color .2s;width:100%;}
+.fi:focus,.fs:focus,.fta:focus{border-color:rgba(168,85,247,.35);}
+.fi::placeholder,.fta::placeholder{color:var(--muted2);}
+.fs option{background:var(--surface);}
+.fta{resize:vertical;min-height:80px;line-height:1.6;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.stops-builder{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px;}
+.stop-item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:10px;position:relative;}
+.stop-num-badge{font-family:'Syne',sans-serif;font-size:11px;font-weight:800;color:var(--amber);margin-bottom:9px;}
+.stop-row{display:grid;grid-template-columns:2fr 1fr;gap:10px;}
+.remove-stop{position:absolute;top:10px;right:10px;background:var(--red-dim);color:var(--red);border:none;border-radius:5px;font-size:11px;padding:3px 8px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;}
+.remove-stop:hover{background:rgba(244,63,94,.18);}
+.add-stop-btn{width:100%;padding:10px;border-radius:8px;border:1px dashed var(--border2);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;margin-top:4px;}
+.add-stop-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+
+/* ── GALLERY ── */
+.gallery-filters{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.gf-btn{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--muted);transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;}
+.gf-btn:hover{color:var(--text);border-color:var(--border2);}
+.gf-btn.active{background:var(--amber-dim);color:var(--amber);border-color:rgba(245,166,35,.25);}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+.photo-item{aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--card);border:1px solid var(--border);position:relative;cursor:pointer;group:true;}
+.photo-item img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
+.photo-item:hover img{transform:scale(1.05);}
+.photo-overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;}
+.photo-item:hover .photo-overlay{opacity:1;}
+.photo-lbl{font-size:11px;color:#fff;font-weight:600;text-align:center;padding:0 8px;}
+.upload-zone{border:2px dashed var(--border2);border-radius:12px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--card);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--amber);background:var(--amber-dim);}
+.upload-zone input{display:none;}
+.upload-icon{font-size:36px;margin-bottom:10px;}
+.upload-text{font-size:13px;font-weight:600;margin-bottom:4px;}
+.upload-sub{font-size:11px;color:var(--muted);}
+.photo-modal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;}
+.photo-modal.show{display:flex;}
+.pm-inner{position:relative;max-width:90vw;max-height:90vh;}
+.pm-inner img{max-width:100%;max-height:85vh;border-radius:10px;object-fit:contain;}
+.pm-close{position:absolute;top:-14px;right:-14px;background:var(--card);border:1px solid var(--border2);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text);}
+.pm-info{text-align:center;margin-top:10px;font-size:12px;color:var(--muted);}
+
+/* ── AI VIEW ── */
+.ai-hero{background:linear-gradient(135deg,rgba(168,85,247,.08),rgba(245,166,35,.05));border:1px solid rgba(168,85,247,.15);border-radius:14px;padding:22px 26px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.ah-text h2{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;letter-spacing:-.5px;}
+.ah-text h2 span{color:var(--purple);}
+.ah-text p{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6;max-width:480px;}
+.model-chips{display:flex;align-items:center;gap:7px;margin-top:12px;flex-wrap:wrap;}
+.mc{display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:6px;background:var(--card2);border:1px solid var(--border);font-size:10px;color:var(--muted);}
+.mc span{color:var(--purple);font-weight:600;}
+.ai-hero-icon{font-size:48px;flex-shrink:0;opacity:.85;}
+
+/* API bar */
+.api-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 16px;margin-bottom:20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.api-group{display:flex;align-items:center;gap:7px;flex:1;min-width:220px;}
+.api-label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;}
+.api-input{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;padding:7px 10px;outline:none;flex:1;transition:border-color .2s;}
+.api-input:focus{border-color:rgba(168,85,247,.35);}
+.api-input::placeholder{color:var(--muted2);}
+.api-st{font-size:10px;font-weight:600;white-space:nowrap;}
+.api-st.ok{color:var(--green);} .api-st.no{color:var(--red);}
+.mdl-sel{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;padding:7px 9px;outline:none;cursor:pointer;}
+.mdl-sel option{background:var(--surface);}
+
+/* AI tabs */
+.ai-tabs{display:flex;gap:5px;margin-bottom:20px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:4px;}
+.at{flex:1;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);background:none;border:none;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;}
+.at:hover{color:var(--text);}
+.at.active{background:var(--purple-dim);color:var(--purple);border:1px solid rgba(168,85,247,.18);}
+.atp{display:none;}
+.atp.active{display:block;}
+
+/* Planner form */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:12px;}
+.pg .full{grid-column:1/-1;}
+.cc-group{display:flex;flex-wrap:wrap;gap:6px;}
+.cc{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;background:var(--card2);border:1px solid var(--border);font-size:11px;color:var(--muted);cursor:pointer;transition:all .15s;user-select:none;}
+.cc:hover{border-color:rgba(168,85,247,.25);color:var(--text);}
+.cc.sel{background:var(--purple-dim);border-color:rgba(168,85,247,.3);color:var(--purple);}
+.cc input{display:none;}
+
+/* AI output */
+.ai-out-wrap{margin-top:16px;}
+.ai-out-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.aol{font-size:10px;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.ai-out{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;min-height:110px;font-size:12px;line-height:1.8;color:var(--text);position:relative;overflow:hidden;}
+.ai-out.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:6px;font-size:12px;}
+.ai-out.loading::after{content:'';position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--amber));animation:strm 1.5s linear infinite;width:55%;}
+@keyframes strm{0%{left:-55%;}100%{left:100%;}}
+.ai-out h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--amber);margin:10px 0 5px;}
+.ai-out h3:first-child{margin-top:0;}
+.ai-out strong{color:var(--text);font-weight:700;}
+.ai-cursor{display:inline-block;width:2px;height:13px;background:var(--purple);animation:blink .7s infinite;vertical-align:middle;margin-left:1px;border-radius:1px;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+.ai-acts{display:flex;gap:6px;}
+.cpbtn{font-size:10px;padding:5px 9px;border-radius:5px;background:var(--card);border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;}
+.cpbtn:hover{color:var(--text);border-color:var(--border2);}
+
+/* Sum layout */
+.sl2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.sp{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:8px;}
+.sp-t{font-size:11px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:5px;}
+.sum-ta{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;padding:11px;resize:vertical;min-height:190px;outline:none;transition:border-color .2s;line-height:1.7;width:100%;}
+.sum-ta:focus{border-color:rgba(168,85,247,.28);}
+.sum-ta::placeholder{color:var(--muted2);}
+.sum-out{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:7px;padding:12px;min-height:190px;font-size:12px;line-height:1.8;color:var(--text);position:relative;}
+.sum-out.empty{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;}
+.sum-out.loading::after{content:'';position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--purple),var(--amber));animation:strm 1.5s linear infinite;width:55%;}
+.lt{display:flex;gap:3px;}
+.lb{padding:4px 9px;border-radius:5px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card2);color:var(--muted);transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif;}
+.lb:hover{color:var(--text);}
+.lb.active{background:var(--purple-dim);color:var(--purple);border-color:rgba(168,85,247,.28);}
+.tn-sel{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;padding:5px 7px;outline:none;}
+.tn-sel option{background:var(--surface);}
+
+/* ── SETTINGS MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:150;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:24px;width:100%;max-width:520px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.modal-sec{margin-bottom:18px;}
+.modal-sec-t{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.modal-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;}
+.modal-row label{font-size:12px;font-weight:500;flex:1;}
+.modal-input{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;padding:8px 11px;outline:none;transition:border-color .2s;flex:2;}
+.modal-input:focus{border-color:rgba(245,166,35,.3);}
+.modal-input::placeholder{color:var(--muted2);}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;}
+.info-box{background:var(--blue-dim);border:1px solid rgba(59,130,246,.15);border-radius:8px;padding:10px 12px;font-size:11px;color:#93C5FD;line-height:1.6;margin-top:8px;}
+
+/* ── OVERLAY ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.fu{opacity:0;animation:fadeUp .4s ease forwards;}
+.d1{animation-delay:.04s}.d2{animation-delay:.1s}.d3{animation-delay:.16s}.d4{animation-delay:.22s}
+
+/* ── EMPTY STATE ── */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;color:var(--muted);}
+.empty-state .ei{font-size:42px;margin-bottom:14px;}
+.empty-state h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px;}
+.empty-state p{font-size:12px;margin-bottom:18px;}
+
+/* ── LEAFLET ── */
+.leaflet-container{background:#0a0a14!important;}
+.leaflet-popup-content-wrapper{background:var(--card);border:1px solid var(--border2);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.5);}
+.leaflet-popup-content{color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;margin:8px 12px;}
+.leaflet-popup-tip{background:var(--card);}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){
+  .body-grid{grid-template-columns:1fr;}
+  .map-panel{position:relative;top:0;}
+  #map{height:250px;}
+  .sl2{grid-template-columns:1fr;}
+  .pg{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);box-shadow:20px 0 50px rgba(0,0,0,.5);}
+  .overlay.show{display:block;}
+  .main{margin-left:0;}
+  .topbar{padding:13px 18px;}
+  .content{padding:16px 18px;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .hbg{display:flex;}
+  .ai-hero{flex-direction:column;}
+  .ai-hero-icon{display:none;}
+  .api-bar{flex-direction:column;align-items:stretch;}
+  .form-row{grid-template-columns:1fr;}
+  .stop-row{grid-template-columns:1fr;}
+  .trips-grid{grid-template-columns:1fr;}
+}
+</style>
+
+<style id="holiday-theme">
+/* ═══ HOLIDAY AESTHETIC OVERRIDE ═══ */
+:root {
+  --bg:#FFF8F0;--surface:#FFF3E6;--card:#FFFDF9;--card2:#FEF6EC;
+  --border:rgba(180,100,40,0.12);--border2:rgba(180,100,40,0.22);
+  --amber:#FF6B35;--amber-dim:rgba(255,107,53,0.1);--amber-glow:rgba(255,107,53,0.25);
+  --green:#1DADA0;--green-dim:rgba(29,173,160,0.1);
+  --red:#EF4444;--red-dim:rgba(239,68,68,0.08);
+  --blue:#FFD93D;--blue-dim:rgba(255,217,61,0.15);
+  --purple:#8B5CF6;--purple-dim:rgba(139,92,246,0.1);
+  --text:#2D1B0E;--muted:#9B7A5E;--muted2:#C5A98A;
+  --sw:250px;--r:16px;
+}
+body {
+  background:var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 15%,rgba(255,107,53,0.07) 0%,transparent 45%),
+    radial-gradient(circle at 88% 80%,rgba(29,173,160,0.07) 0%,transparent 45%),
+    radial-gradient(circle at 50% 50%,rgba(255,217,61,0.04) 0%,transparent 60%);
+}
+/* Sidebar tropical dark */
+.sidebar{background:#1E0F05;}
+.sidebar::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 80% 15%,rgba(255,107,53,0.28) 0%,transparent 45%),radial-gradient(circle at 20% 85%,rgba(29,173,160,0.22) 0%,transparent 40%);pointer-events:none;}
+.logo-mark{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:#fff;}
+.logo-mark span{color:#FFD93D;font-style:italic;}
+.logo-sub{color:rgba(255,255,255,0.4);}
+.ni.active{background:#FF6B35;color:#fff;box-shadow:0 4px 14px rgba(255,107,53,0.38);}
+.ni.ai.active{background:var(--purple);box-shadow:0 4px 14px rgba(139,92,246,0.35);}
+/* Topbar warm glass */
+.topbar{background:rgba(255,248,240,0.92);backdrop-filter:blur(20px);border-bottom:1px solid rgba(180,100,40,0.1);}
+.topbar-left h1{color:#2D1B0E;font-family:'Syne',sans-serif;}
+/* Stats cards warm */
+.sc{background:var(--card);border:1.5px solid var(--border);border-radius:20px;box-shadow:0 4px 20px rgba(45,27,14,0.08);}
+.sc:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(45,27,14,0.12);}
+.sv{color:#2D1B0E;} .sa{color:#FF6B35;}
+/* Progress card coral gradient */
+.prog-sec{background:linear-gradient(135deg,#FF6B35,#FF8C5A);border-radius:20px;border:none;padding:20px 24px;box-shadow:0 6px 24px rgba(255,107,53,0.32);}
+.prog-sec .prog-hdr *,.prog-sec .prog-pct,.prog-sec .pd,.prog-sec .pd.done{color:rgba(255,255,255,.85);}
+.prog-sec .pd.done{color:#fff;font-weight:700;}
+.prog-bar{background:rgba(255,255,255,0.25);}
+.prog-fill{background:#fff;box-shadow:0 0 12px rgba(255,255,255,0.5);}
+/* Timeline cards */
+.tlc{background:var(--card);border:1.5px solid var(--border);border-radius:16px;box-shadow:0 3px 16px rgba(45,27,14,0.07);}
+.tlc:hover{transform:translateX(4px);border-color:rgba(255,107,53,0.3);}
+.tlc.curc{border-color:#FF6B35;background:linear-gradient(135deg,rgba(255,107,53,0.04),#fff);}
+.tlc.dstc{border-color:#FFD93D;background:linear-gradient(135deg,rgba(255,217,61,0.06),#fff);box-shadow:0 4px 24px rgba(255,217,61,0.2);}
+.tln2{color:#2D1B0E;}
+.tlp{color:#9B7A5E;}
+.tln.cur{background:#FF6B35;border-color:#E5541F;color:#fff;box-shadow:0 4px 14px rgba(255,107,53,0.4);}
+.tln.done{background:rgba(29,173,160,0.1);border-color:#1DADA0;color:#1DADA0;}
+.tln.dst{background:linear-gradient(135deg,#FF6B35,#FFD93D);border-color:#E5541F;color:#fff;}
+.tln.up{background:#FEF6EC;border-color:var(--border2);color:#9B7A5E;}
+.tld2{color:#FF6B35;background:rgba(255,107,53,0.1);} .tld2.g{color:#1DADA0;background:rgba(29,173,160,0.1);}
+.tlln.done{background:rgba(29,173,160,0.4);}
+/* Map */
+.map-card{background:var(--card);border:1.5px solid var(--border);border-radius:18px;box-shadow:0 4px 24px rgba(45,27,14,0.1);}
+.map-hdr{background:linear-gradient(135deg,#FEF6EC,#fff);}
+.map-ftr{background:#FEF6EC;}
+.map-btn{background:rgba(255,107,53,0.1);color:#FF6B35;border-color:rgba(255,107,53,0.2);}
+.map-btn:hover{background:rgba(255,107,53,0.18);}
+.map-btn.teal,.map-btn.gm{background:rgba(29,173,160,0.08);color:#1DADA0;border-color:rgba(29,173,160,0.2);}
+.map-btn.teal:hover,.map-btn.gm:hover{background:rgba(29,173,160,0.15);}
+.notif-btn{background:#FEF6EC;border-color:var(--border2);color:#9B7A5E;}
+.notif-btn:hover{border-color:#FF6B35;color:#FF6B35;background:rgba(255,107,53,0.05);}
+.notif-btn.on{background:rgba(29,173,160,0.1);border-color:#1DADA0;color:#1DADA0;border-style:solid;}
+/* Notes */
+.notes-card{background:var(--card);border:1.5px solid var(--border);}
+.notes-card textarea{background:#FEF6EC;border-color:var(--border);color:#2D1B0E;}
+.notes-card textarea:focus{border-color:#FF6B35;background:#fff;}
+/* Map links */
+.mlink{background:rgba(29,173,160,0.08);color:#1DADA0;border-color:rgba(29,173,160,0.15);}
+.mlink:hover{background:rgba(29,173,160,0.16);}
+.gmlink{background:rgba(255,107,53,0.08);color:#FF6B35;border-color:rgba(255,107,53,0.15);}
+.gmlink:hover{background:rgba(255,107,53,0.16);}
+/* Alert boxes */
+.ab.w{background:rgba(239,68,68,0.07);border-color:rgba(239,68,68,0.14);color:#B91C1C;}
+.ab.i{background:rgba(29,173,160,0.08);border-color:rgba(29,173,160,0.15);color:#0F766E;}
+.ab.t{background:rgba(255,217,61,0.12);border-color:rgba(255,217,61,0.25);color:#92650A;}
+/* Trip cards */
+.trip-card{background:var(--card);border:1.5px solid var(--border);border-radius:20px;box-shadow:0 3px 16px rgba(45,27,14,0.08);}
+.trip-card:hover{box-shadow:0 8px 32px rgba(45,27,14,0.14);border-color:rgba(255,107,53,0.3);}
+.tc-route{color:#2D1B0E;}
+.ts{background:#FEF6EC;} .ts-v{color:#FF6B35;}
+.tc-prog-fill{background:linear-gradient(90deg,#FF6B35,#FFD93D);}
+/* Forms */
+.fi,.fs,.fta{background:#FEF6EC;border:1.5px solid var(--border);color:#2D1B0E;}
+.fi:focus,.fs:focus,.fta:focus{border-color:#FF6B35;background:#fff;box-shadow:0 0 0 3px rgba(255,107,53,0.08);}
+.add-stop-btn{border-color:var(--border2);color:#9B7A5E;}
+.add-stop-btn:hover{border-color:#FF6B35;color:#FF6B35;background:rgba(255,107,53,0.04);}
+.stop-item{background:#FEF6EC;border-color:var(--border);}
+/* Buttons */
+.btn-amber,.btn-a,.btn-coral{background:#FF6B35;color:#fff;box-shadow:0 3px 12px rgba(255,107,53,0.3);}
+.btn-amber:hover,.btn-a:hover,.btn-coral:hover{background:#FF8C5A;box-shadow:0 5px 18px rgba(255,107,53,0.4);}
+.btn-outline,.btn-o{border-color:var(--border2);color:#2D1B0E;}
+.btn-outline:hover,.btn-o:hover{background:#FEF6EC;border-color:#FF6B35;color:#FF6B35;}
+.btn-ghost,.btn-g{border-color:var(--border);color:#9B7A5E;}
+.btn-ghost:hover,.btn-g:hover{background:#FEF6EC;color:#2D1B0E;}
+/* Gallery */
+.gf-btn{background:var(--card);border:1.5px solid var(--border);color:#9B7A5E;}
+.gf-btn.active{background:#FF6B35;color:#fff;border-color:#FF6B35;}
+.photo-item{border-color:var(--border);}
+.upload-zone{border-color:var(--border2);background:var(--card);}
+.upload-zone:hover{border-color:#FF6B35;background:rgba(255,107,53,0.03);}
+/* AI */
+.ai-hero{background:linear-gradient(135deg,#1E0F40 0%,#3D1A7A 50%,#6B2DBF 100%);}
+.api-bar,.api-bar.fu{background:var(--card);border-color:var(--border);}
+.api-input,.mdl-sel{background:#FEF6EC;border-color:var(--border);color:#2D1B0E;}
+.api-input:focus{border-color:var(--purple);}
+.ai-tabs{background:#FEF6EC;border-color:var(--border);}
+.at.active{background:var(--card);color:var(--purple);}
+.cc{background:#FEF6EC;border-color:var(--border);color:#9B7A5E;}
+.cc.sel{background:rgba(139,92,246,0.1);border-color:rgba(139,92,246,0.3);color:var(--purple);}
+.ai-out,.sp{background:var(--card);border-color:var(--border);}
+.ai-out.empty{background:#FEF6EC;} .sum-out{background:#FEF6EC;}
+.cpbtn{background:#FEF6EC;border-color:var(--border);color:#9B7A5E;}
+.cpbtn:hover{color:#FF6B35;border-color:rgba(255,107,53,0.3);}
+.sum-ta{background:#FEF6EC;border-color:var(--border);color:#2D1B0E;}
+/* Modal */
+.modal{background:var(--card);}
+.modal-input{background:#FEF6EC;border-color:var(--border);color:#2D1B0E;}
+.modal-input:focus{border-color:#FF6B35;}
+/* Progress dots */
+.prog-sec .prog-hdr .prog-title,.prog-sec .sec-title-inner{color:rgba(255,255,255,.85);}
+/* Leaflet */
+.leaflet-container{background:#FFF0E0!important;}
+/* Prox toast */
+.prox-card{background:var(--card);border-color:var(--border2);}
+.prox-card.info{border-color:rgba(29,173,160,0.4);}
+.prox-card.warn{border-color:rgba(255,165,0,0.4);}
+.prox-card.danger{border-color:rgba(239,68,68,0.4);}
+.pc-title{color:#2D1B0E;} .pc-body{color:#9B7A5E;} .pc-dist{color:#FF6B35;}
+/* User pill warm */
+.user-pill{background:rgba(255,255,255,0.1);}
+.user-pill:hover{background:rgba(255,255,255,0.16);}
+.uav{background:linear-gradient(135deg,#FF6B35,#FFD93D);color:#2D1B0E;}
+/* Leaflet popup */
+.leaflet-popup-content-wrapper{background:var(--card);border:1.5px solid var(--border);}
+.leaflet-popup-content{color:#2D1B0E;}
+.leaflet-popup-tip{background:var(--card);}
+/* Section titles */
+.sec-title,.section-title{color:#9B7A5E;}
+/* Coords text */
+.coords{color:#9B7A5E;} .coords span{color:#FF6B35;}
+/* Install banner */
+.install-bar{background:rgba(255,217,61,0.15);border-color:rgba(255,217,61,0.3);}
+.ib-text{color:rgba(255,255,255,.8);} .ib-text strong{color:#FFD93D;}
+.ib-btn{background:#FFD93D;color:#2D1B0E;}
+/* Web badge */
+.web-badge{background:rgba(34,197,94,.2);border-color:rgba(34,197,94,.3);color:#4ADE80;}
+/* API status */
+.api-st.ok{color:#1DADA0;} .api-st.no{color:#EF4444;}
+/* AI chip */
+#apiChip span{color:#EF4444;}
+/* Stat emoji fallback size */
+.sc-emoji{font-size:24px;margin-bottom:6px;}
+</style>
+</head>
+<body>
+
+<!-- Proximity Toasts -->
+<div class="prox-toast" id="proxToast"></div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- Photo Modal -->
+<div class="photo-modal" id="photoModal" onclick="closePhotoModal()">
+  <div class="pm-inner" onclick="event.stopPropagation()">
+    <img id="pmImg" src="" alt=""/>
+    <button class="pm-close" onclick="closePhotoModal()">✕</button>
+    <div class="pm-info" id="pmInfo"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">⚙️ Pengaturan</div>
+    <div class="modal-sub">Kelola API keys dan preferensi app.</div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-t">🗺️ Maps API</div>
+      <div class="modal-row">
+        <label>Google Maps API Key</label>
+        <input class="modal-input" type="password" id="gmApiKey" placeholder="AIza..."/>
+      </div>
+      <div class="info-box">
+        📌 <strong>Tanpa API key:</strong> Leaflet + OpenStreetMap (gratis, fully real-time).<br>
+        <strong>Dengan Google Maps key:</strong> Beralih ke Google Maps tile. Dapatkan key di <em>console.cloud.google.com</em>.
+      </div>
+    </div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-t">🔔 Notifikasi Jarak</div>
+      <div class="modal-row">
+        <label>Peringatan pertama</label>
+        <select class="modal-input" id="dist1">
+          <option value="10">10 km</option>
+          <option value="5" selected>5 km</option>
+          <option value="3">3 km</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <label>Peringatan kedua</label>
+        <select class="modal-input" id="dist2">
+          <option value="3">3 km</option>
+          <option value="2" selected>2 km</option>
+          <option value="1">1 km</option>
+        </select>
+      </div>
+      <div class="modal-row">
+        <label>Peringatan terakhir</label>
+        <select class="modal-input" id="dist3">
+          <option value="1">1 km</option>
+          <option value="0.5" selected>500 m</option>
+          <option value="0.2">200 m</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="modal-sec">
+      <div class="modal-sec-t">👤 Profil</div>
+      <div class="modal-row">
+        <label>Nama Pengguna</label>
+        <input class="modal-input" type="text" id="userName" placeholder="Nama kamu"/>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-g" onclick="closeSettings()">Batal</button>
+      <button class="btn btn-a" onclick="saveSettings()">💾 Simpan Pengaturan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo">Travel<span>Log</span></div>
+    <div class="logo-sub">Personal Journey</div>
+  </div>
+
+  <div class="install-banner" id="installBanner">
+    <div class="ib-text">
+      <strong>📲 Install App</strong>
+      Tambahkan ke layar utama HP!
+    </div>
+    <button class="ib-btn" onclick="installPWA()">Install</button>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-lbl">Perjalanan</div>
+    <button class="ni active" id="nav-trip" onclick="switchView('trip')"><span class="ic">🗺️</span> Trip Aktif</button>
+    <button class="ni" id="nav-alltrips" onclick="switchView('alltrips')"><span class="ic">📋</span> Semua Trip</button>
+    <button class="ni" id="nav-addtrip" onclick="switchView('addtrip')"><span class="ic">➕</span> Trip Baru</button>
+    <div class="nav-lbl" style="margin-top:8px;">Media</div>
+    <button class="ni" id="nav-gallery" onclick="switchView('gallery')"><span class="ic">📸</span> Galeri</button>
+    <div class="nav-lbl" style="margin-top:8px;">AI Tools</div>
+    <button class="ni ai" id="nav-ai" onclick="switchView('ai')"><span class="ic">🤖</span> AI Assistant</button>
+    <div class="nav-lbl" style="margin-top:8px;">Lainnya</div>
+    <button class="ni" onclick="openSettings()"><span class="ic">⚙️</span> Pengaturan</button>
+  </nav>
+
+  <div class="sf">
+    <div class="user-pill" onclick="openSettings()">
+      <div class="uav" id="userAvatar">K</div>
+      <div><div class="uname" id="userNameDisplay">Traveler</div><div class="urole">Personal Account</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<main class="main">
+
+<!-- ── VIEW: TRIP AKTIF ── -->
+<div class="view active" id="view-trip">
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hbg" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <div><h1>Medan → Tuktuk Siadong</h1><p id="tripDate">Memuat tanggal...</p></div>
+    </div>
+    <div class="tb-right">
+      <div class="badge b-act"><span class="dot"></span> Trip Aktif</div>
+      <button class="btn btn-o btn-sm" onclick="shareTrip()">📤</button>
+      <button class="btn btn-a btn-sm" onclick="switchView('addtrip')">+ Trip Baru</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="stats-row">
+      <div class="sc fu d1"><div class="sl">Jarak Total</div><div class="sv">~<span class="sa">350</span></div><div class="ss">kilometer</div></div>
+      <div class="sc fu d2"><div class="sl">Est. Waktu</div><div class="sv"><span class="sa">6–8</span></div><div class="ss">jam + istirahat</div></div>
+      <div class="sc fu d3"><div class="sl">Titik Stop</div><div class="sv"><span class="sa">5</span></div><div class="ss">pemberhentian</div></div>
+      <div class="sc fu d4"><div class="sl">Waktu</div><div class="sv" id="clockVal" style="font-size:16px;color:var(--green);">--:--</div><div class="ss" id="currentTime">WIB</div></div>
+    </div>
+    <div class="prog-sec fu">
+      <div class="prog-hdr"><span style="font-size:13px;font-weight:600;">Progress Perjalanan</span><span class="prog-pct" id="progressPct">20%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="prog-dots">
+        <div class="pd done">Medan</div><div class="pd done" id="pd1">L.Pakam</div>
+        <div class="pd" id="pd2">Sei Rampah</div><div class="pd" id="pd3">Teb.Tinggi</div>
+        <div class="pd" id="pd4">Siantar</div><div class="pd" id="pd5">Prapat</div>
+        <div class="pd" id="pd6">Samosir</div>
+      </div>
+    </div>
+    <div class="body-grid">
+      <!-- Timeline -->
+      <div>
+        <div class="sec-title">Rute Perjalanan</div>
+        <div class="tl">
+          <!-- START -->
+          <div class="tli"><div class="tll"><div class="tln done">🏁</div><div class="tlln done"></div></div>
+          <div class="tlc"><div class="tlch"><div class="tln2">Medan — Berangkat</div><span class="tld2 g">START</span></div>
+          <div class="tlp">Pastikan kendaraan prima — cek bensin, ban, bekal. Rute via Jalan Lintas Sumatera ke arah Selatan.</div>
+          <div class="tlinks">
+            <a href="https://www.google.com/maps/dir/Medan/Tuktuk+Siadong,+Samosir" target="_blank" class="mlink gmlink">🗺️ Buka Rute di Google Maps</a>
+          </div></div></div>
+          <!-- 1 -->
+          <div class="tli"><div class="tll"><div class="tln cur">1</div><div class="tlln"></div></div>
+          <div class="tlc curc"><div class="tlch"><div class="tln2">Lubuk Pakam</div><span class="tld2 g">10–20 mnt</span></div>
+          <div class="tlp">Pemberhentian pertama. Istirahat sebentar, ke toilet, beli minum atau camilan.</div>
+          <div class="tlinks">
+            <a href="https://maps.app.goo.gl/HGB4NmX1bXNhWDUP6" target="_blank" class="mlink">📍 Indomaret Lubuk Pakam</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=3.5032,98.8615" target="_blank" class="mlink gmlink">🗺️ Google Maps</a>
+          </div></div></div>
+          <!-- 2 -->
+          <div class="tli"><div class="tll"><div class="tln up">2</div><div class="tlln"></div></div>
+          <div class="tlc"><div class="tlch"><div class="tln2">Sei Rampah</div><span class="tld2">10–30 mnt</span></div>
+          <div class="tlp">Pemberhentian ideal — satu kawasan ada Alfamart, SPBU, dan ATM Bank.</div>
+          <div class="tlinks">
+            <a href="https://maps.app.goo.gl/kUtAuF5tu2QTnR3K6" target="_blank" class="mlink">📍 Alfamart + SPBU</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=3.3700,99.0200" target="_blank" class="mlink gmlink">🗺️ Google Maps</a>
+          </div>
+          <div class="ab t"><span>💡</span><span>Paket lengkap: Alfamart + SPBU + ATM satu tempat!</span></div>
+          </div></div>
+          <!-- 3 -->
+          <div class="tli"><div class="tll"><div class="tln up">3</div><div class="tlln"></div></div>
+          <div class="tlc"><div class="tlch"><div class="tln2">Tebing Tinggi</div><span class="tld2">10–15 mnt</span></div>
+          <div class="tlp">Singgah singkat. Isi bensin sebelum masuk kota — ini SPBU terakhir sebelum Siantar!</div>
+          <div class="tlinks">
+            <a href="https://maps.app.goo.gl/MB8Tze6nhAGRSWaKA" target="_blank" class="mlink">⛽ SPBU Masuk Kota</a>
+            <a href="https://maps.app.goo.gl/2rokCpaNXovFoLLq6" target="_blank" class="mlink">🏪 Alfamart</a>
+            <a href="https://maps.app.goo.gl/2KVp57M5q3HPXn637" target="_blank" class="mlink">⛽ SPBU Terakhir ⚠️</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=3.3278,99.1625" target="_blank" class="mlink gmlink">🗺️ Google Maps</a>
+          </div>
+          <div class="ab w"><span>⚠️</span><span><strong>Penting!</strong> Tebing Tinggi → Siantar = 60km tanpa SPBU. Pastikan tangki full!</span></div>
+          </div></div>
+          <!-- 4 -->
+          <div class="tli"><div class="tll"><div class="tln up">4</div><div class="tlln"></div></div>
+          <div class="tlc"><div class="tlch"><div class="tln2">Pematang Siantar</div><span class="tld2">30 mnt – 2 jam</span></div>
+          <div class="tlp">Stop terpanjang — makan, istirahat penuh, isi bensin. Babi Panggang Awong wajib dicoba!</div>
+          <div class="tlinks">
+            <a href="https://maps.app.goo.gl/YWaukkaKuECS9t3d8" target="_blank" class="mlink">⛽ SPBU + ATM</a>
+            <a href="https://maps.app.goo.gl/oU6cNyjjcc9t8gJG8" target="_blank" class="mlink">🍖 Babi Panggang Awong</a>
+            <a href="https://maps.app.goo.gl/eWv5k6XbNsWhr3Fo6" target="_blank" class="mlink">⛽ SPBU Terakhir ⚠️</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=2.9595,99.0687" target="_blank" class="mlink gmlink">🗺️ Google Maps</a>
+          </div>
+          <div class="ab t"><span>🍖</span><span>Babi Panggang Awong — gurih, manis, recommended banget!</span></div>
+          <div class="ab w" style="margin-top:5px;"><span>⚠️</span><span>SPBU terakhir! Isi full + cek ban sebelum lanjut ke Prapat.</span></div>
+          </div></div>
+          <!-- 5 -->
+          <div class="tli"><div class="tll"><div class="tln up">5</div><div class="tlln"></div></div>
+          <div class="tlc"><div class="tlch"><div class="tln2">Prapat & Ajibata</div><span class="tld2">20–30 mnt</span></div>
+          <div class="tlp">Hampir sampai! Singgah di Warung Kopi Br. Hutagaol — view Danau Toba paling indah di sini. Lanjut ke Ajibata untuk feri ke Samosir.</div>
+          <div class="tlinks">
+            <a href="https://maps.app.goo.gl/WeZkieaGAuT2RKP76" target="_blank" class="mlink">☕ Warung Kopi Hutagaol</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=2.6620,98.9418" target="_blank" class="mlink gmlink">🗺️ Google Maps</a>
+          </div>
+          <div class="ab i"><span>🚢</span><span>Pastikan <strong>tiket feri sudah dibeli</strong> sebelum ke Ajibata!</span></div>
+          </div></div>
+          <!-- DEST -->
+          <div class="tli"><div class="tll"><div class="tln dst">🏝</div><div class="tlln hide"></div></div>
+          <div class="tlc dstc"><div class="tlch"><div class="tln2">Samosir — Tuktuk Siadong 🎉</div><span class="tld2">TUJUAN</span></div>
+          <div class="tlp">Selamat datang di Pulau Samosir! Danau Toba menunggu. Enjoy your vacation! 🌊</div>
+          <div class="tlinks">
+            <a href="https://www.google.com/maps/search/?api=1&query=2.6403,98.8164" target="_blank" class="mlink gmlink">🗺️ Buka di Google Maps</a>
+          </div></div></div>
+        </div>
+        <!-- Notes -->
+        <div class="notes-card">
+          <div class="sec-title" style="margin-bottom:9px;">📝 Catatan Perjalanan</div>
+          <textarea id="tripNotes" placeholder="Tulis catatan... (tersimpan otomatis)"></textarea>
+          <div class="notes-actions">
+            <button class="btn btn-g btn-sm" onclick="clearNotes()">Hapus</button>
+            <button class="btn btn-a btn-sm" onclick="saveNotes()">💾 Simpan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-panel">
+        <div class="sec-title">Peta Real-Time</div>
+        <div class="map-card">
+          <div class="map-hdr">
+            <div class="map-title">Medan → Samosir</div>
+            <div class="gps-chip"><span class="dot" style="background:var(--green);animation:pulse 2s infinite;"></span> GPS Aktif</div>
+          </div>
+          <div class="map-leg">
+            <div class="li"><div class="ld" style="background:#F5A623;"></div> Rute</div>
+            <div class="li"><div class="ld" style="background:#22C55E;"></div> Posisiku</div>
+            <div class="li"><div class="ld" style="background:#3B82F6;"></div> Stop</div>
+          </div>
+          <div id="map"></div>
+          <div class="map-ftr">
+            <div class="coords" id="coordsText">Mendeteksi GPS<span>...</span></div>
+            <div class="map-btns">
+              <button class="map-btn" onclick="recenterMap()">📍 Lokasiku</button>
+              <button class="map-btn gm" onclick="openGoogleMapsRoute()">🗺️ Google Maps</button>
+            </div>
+          </div>
+        </div>
+        <button class="notif-btn" id="notifBtn" onclick="toggleNotifications()">
+          🔔 Aktifkan Notifikasi Jarak
+        </button>
+        <!-- Ferry info -->
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-top:12px;">
+          <div style="font-size:9px;color:var(--muted);margin-bottom:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">🚢 Info Feri Ajibata</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--muted);">Rute</span><span style="font-weight:600;">Ajibata → Tomok</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--muted);">Durasi</span><span style="font-weight:600;">±30–45 menit</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:var(--muted);">Tiket</span><span style="font-weight:600;">Beli di Ajibata</span></div>
+          </div>
+          <div class="ab i" style="margin-top:9px;font-size:10px;"><span>🎟️</span><span>Beli tiket feri sebelum tiba di pelabuhan!</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── VIEW: SEMUA TRIP ── -->
+<div class="view" id="view-alltrips">
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hbg" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <div><h1>Semua Perjalanan</h1><p id="tripCount">Memuat...</p></div>
+    </div>
+    <div class="tb-right">
+      <button class="btn btn-a btn-sm" onclick="switchView('addtrip')">+ Trip Baru</button>
+    </div>
+  </div>
+  <div class="content">
+    <div id="tripsGrid" class="trips-grid"></div>
+  </div>
+</div>
+
+<!-- ── VIEW: TAMBAH TRIP ── -->
+<div class="view" id="view-addtrip">
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hbg" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <div><h1>✍️ Trip Baru</h1><p>Buat rencana perjalanan baru</p></div>
+    </div>
+    <div class="tb-right">
+      <button class="btn btn-g btn-sm" onclick="switchView('alltrips')">← Kembali</button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="form-wrap">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:18px;">
+        <div class="sec-title" style="margin-bottom:14px;">Informasi Perjalanan</div>
+        <div class="form-row">
+          <div class="fg"><label class="fl">🏙️ Kota Asal</label><input class="fi" id="nt-from" placeholder="cth: Medan"/></div>
+          <div class="fg"><label class="fl">🏝️ Kota Tujuan</label><input class="fi" id="nt-to" placeholder="cth: Samosir"/></div>
+          <div class="fg"><label class="fl">📅 Tanggal Berangkat</label><input class="fi" type="date" id="nt-date"/></div>
+          <div class="fg"><label class="fl">🚗 Kendaraan</label>
+            <select class="fs" id="nt-vehicle">
+              <option value="Mobil Pribadi">Mobil Pribadi</option>
+              <option value="Motor">Motor</option>
+              <option value="Bus">Bus Umum</option>
+              <option value="Travel">Travel/Shuttle</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">👥 Jumlah Penumpang</label><input class="fi" type="number" id="nt-pax" min="1" value="2"/></div>
+          <div class="fg"><label class="fl">📊 Status</label>
+            <select class="fs" id="nt-status">
+              <option value="planned">🔵 Direncanakan</option>
+              <option value="active">🟢 Aktif / Sedang Berjalan</option>
+              <option value="completed">🟡 Selesai</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg" style="margin-top:4px;"><label class="fl">📝 Deskripsi / Catatan</label><textarea class="fta" id="nt-desc" placeholder="Ceritakan tujuan perjalananmu..."></textarea></div>
+      </div>
+
+      <div class="stops-builder">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div class="sec-title" style="margin:0;">Titik Pemberhentian</div>
+          <span style="font-size:11px;color:var(--muted);" id="stopCount">0 stop</span>
+        </div>
+        <div id="stopsContainer"></div>
+        <button class="add-stop-btn" onclick="addStopField()">＋ Tambah Stop</button>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-a" onclick="saveNewTrip()" style="flex:1;">💾 Simpan Perjalanan</button>
+        <button class="btn btn-g" onclick="resetNewTripForm()">🗑️ Reset</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── VIEW: GALLERY ── -->
+<div class="view" id="view-gallery">
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hbg" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <div><h1>📸 Galeri Perjalanan</h1><p id="galleryCount">Memuat...</p></div>
+    </div>
+    <div class="tb-right">
+      <label class="btn btn-a btn-sm" style="cursor:pointer;">
+        ＋ Upload Foto <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" style="display:none;"/>
+      </label>
+    </div>
+  </div>
+  <div class="content">
+    <div class="gallery-filters" id="galleryFilters"></div>
+    <div id="photoGrid" class="photo-grid"></div>
+  </div>
+</div>
+
+<!-- ── VIEW: AI ── -->
+<div class="view" id="view-ai">
+  <div class="topbar">
+    <div class="tb-left">
+      <button class="hbg" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+      <div><h1 style="color:var(--purple);">🤖 AI Travel Assistant</h1><p>Powered by OpenRouter · Hermes / Gemini</p></div>
+    </div>
+    <div class="tb-right"><div class="badge b-ai"><span class="dot"></span> AI Ready</div></div>
+  </div>
+  <div class="content">
+    <div class="ai-hero fu">
+      <div class="ah-text">
+        <h2>Halo! Saya <span>AI Assistant</span> kamu</h2>
+        <p>Rencanakan perjalanan otomatis atau ubah catatan jadi jurnal indah. Dukung Hermes, Gemini, dan model lainnya via OpenRouter.</p>
+        <div class="model-chips">
+          <div class="mc">Model: <span id="modelLabel">Hermes 3 (405B)</span></div>
+          <div class="web-badge" id="webBadge" style="display:none;">🌐 Web Agent ON</div>
+          <div class="mc">Lang: <span id="langLabel">Auto</span></div>
+          <div class="mc" id="apiChip">API: <span style="color:var(--red);">Belum diset</span></div>
+        </div>
+      </div>
+      <div class="ai-hero-icon">🤖</div>
+    </div>
+
+    <div class="api-bar fu">
+      <div class="api-group">
+        <span class="api-label">🔑 OpenRouter Key</span>
+        <input type="password" class="api-input" id="apiKeyIn" placeholder="sk-or-v1-..." oninput="onKeyChange()"/>
+        <span class="api-st no" id="apiSt">⬤ Belum diset</span>
+      </div>
+      <select class="mdl-sel" id="mdlSel" onchange="onModelChange()">
+        <optgroup label="── Hermes Agent ──">
+          <option value="nousresearch/hermes-3-llama-3.1-405b">Hermes 3 · 405B ⭐</option>
+          <option value="nousresearch/hermes-2-pro-llama-3.1-8b">Hermes 2 Pro · 8B ⚡</option>
+          <option value="nousresearch/hermes-2-theta-llama-3-8b">Hermes 2 Theta · 8B</option>
+        </optgroup>
+        <optgroup label="── Google Gemini ──">
+          <option value="google/gemini-flash-1.5">Gemini Flash 1.5 ⚡</option>
+          <option value="google/gemini-pro-1.5">Gemini Pro 1.5</option>
+          <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash ✨</option>
+          <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash FREE 🆓</option>
+        </optgroup>
+        <optgroup label="── Lainnya ──">
+          <option value="meta-llama/llama-3.3-70b-instruct">Llama 3.3 · 70B</option>
+          <option value="anthropic/claude-3.5-haiku">Claude 3.5 Haiku</option>
+        </optgroup>
+      </select>
+      <button class="btn btn-g btn-sm" onclick="saveApiKey()">💾 Simpan</button>
+    </div>
+
+    <div class="ai-tabs">
+      <button class="at active" id="tab-planner" onclick="switchAiTab('planner')">✍️ Trip Planner</button>
+      <button class="at" id="tab-sum" onclick="switchAiTab('sum')">📝 Notes Summarizer</button>
+    </div>
+
+    <!-- Planner -->
+    <div class="atp active" id="atp-planner">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;">
+        <div class="sec-title" style="margin-bottom:14px;">Detail Perjalanan</div>
+        <div class="pg">
+          <div class="fg"><label class="fl">🏙️ Asal</label><input class="fi" id="pFrom" placeholder="Medan" value="Medan"/></div>
+          <div class="fg"><label class="fl">🏝️ Tujuan</label><input class="fi" id="pTo" placeholder="Tuktuk Siadong, Samosir"/></div>
+          <div class="fg"><label class="fl">📅 Tanggal</label><input class="fi" type="date" id="pDate"/></div>
+          <div class="fg"><label class="fl">🚗 Kendaraan</label>
+            <select class="fs" id="pVeh"><option>Mobil Pribadi</option><option>Motor</option><option>Bus</option><option>Travel</option></select>
+          </div>
+          <div class="fg"><label class="fl">👥 Penumpang</label><input class="fi" type="number" id="pPax" min="1" value="2"/></div>
+          <div class="fg"><label class="fl">⏱️ Istirahat per Stop</label>
+            <select class="fs" id="pRest"><option value="10-15 menit">Singkat (10–15 mnt)</option><option value="20-30 menit" selected>Normal (20–30 mnt)</option><option value="30-60 menit">Lama (30–60 mnt)</option></select>
+          </div>
+          <div class="fg full"><label class="fl">✅ Preferensi Stop</label>
+            <div class="cc-group">
+              <label class="cc sel"><input type="checkbox" value="SPBU" checked onchange="toggleCC(this)"> ⛽ SPBU</label>
+              <label class="cc sel"><input type="checkbox" value="Minimarket" checked onchange="toggleCC(this)"> 🏪 Minimarket</label>
+              <label class="cc sel"><input type="checkbox" value="Tempat makan" checked onchange="toggleCC(this)"> 🍽️ Tempat Makan</label>
+              <label class="cc"><input type="checkbox" value="ATM" onchange="toggleCC(this)"> 🏧 ATM</label>
+              <label class="cc"><input type="checkbox" value="Tempat ibadah" onchange="toggleCC(this)"> 🕌 Ibadah</label>
+              <label class="cc"><input type="checkbox" value="Wisata singkat" onchange="toggleCC(this)"> 📸 Wisata</label>
+            </div>
+          </div>
+          <div class="fg full"><label class="fl">📝 Catatan Khusus</label><textarea class="fta" id="pNotes" placeholder="cth: ada bayi, butuh berhenti tiap jam..." style="min-height:60px;"></textarea></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button class="btn btn-p" id="planBtn" onclick="runPlanner()" style="flex:1;">🚀 Generate Trip Plan</button>
+          <button class="btn btn-g" onclick="clearPOut()">🗑️</button>
+        </div>
+      </div>
+      <div class="ai-out-wrap">
+        <div class="ai-out-hdr"><span class="aol">📋 Rencana Perjalanan</span>
+          <div class="ai-acts"><button class="cpbtn" onclick="copyOut('pOut')">📋 Copy</button><button class="cpbtn" onclick="saveOutToNotes('pOut')">💾 Ke Catatan</button></div>
+        </div>
+        <div class="ai-out empty" id="pOut"><div>✍️</div><div>Isi form → klik Generate Trip Plan</div></div>
+      </div>
+    </div>
+
+    <!-- Summarizer -->
+    <div class="atp" id="atp-sum">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+          <div class="sec-title" style="margin:0;">Pengaturan</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="lt">
+              <button class="lb" id="lid" onclick="setLang('id')">🇮🇩 ID</button>
+              <button class="lb" id="len" onclick="setLang('en')">🇬🇧 EN</button>
+              <button class="lb active" id="lauto" onclick="setLang('auto')">🔄 Auto</button>
+            </div>
+            <select class="tn-sel" id="toneS">
+              <option value="jurnal perjalanan naratif dan emosional">📖 Jurnal Naratif</option>
+              <option value="ringkasan singkat dan padat">📋 Ringkasan Padat</option>
+              <option value="cerita santai dan mengalir">✨ Cerita Santai</option>
+              <option value="laporan profesional">💼 Profesional</option>
+            </select>
+          </div>
+        </div>
+        <div class="sl2">
+          <div class="sp">
+            <div class="sp-t">📥 Catatan Mentah</div>
+            <textarea class="sum-ta" id="sumIn" placeholder="Tempel catatan perjalananmu di sini...&#10;&#10;Contoh:&#10;- Berangkat jam 6 pagi&#10;- Macet di Lubuk Pakam 30 mnt&#10;- Babi panggang di Siantar enak!&#10;- Danau Toba viewnya luar biasa&#10;- Nyampe Samosir jam 4 sore"></textarea>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-p btn-sm" id="sumBtn" onclick="runSum()" style="flex:1;">✨ Ringkas & Percantik</button>
+              <button class="btn btn-g btn-sm" onclick="loadTripNotesToSum()">📋 Dari Trip</button>
+            </div>
+          </div>
+          <div class="sp">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;">
+              <div class="sp-t">📤 Jurnal AI</div>
+              <button class="cpbtn" onclick="copyOut('sumOut')">📋 Copy</button>
+            </div>
+            <div class="sum-out empty" id="sumOut"><div><div style="font-size:28px;margin-bottom:8px;">📝</div>Catatan kamu akan jadi jurnal indah di sini</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA & CONSTANTS
+// ═══════════════════════════════════════════
+const STOPS_DATA = [
+  {id:1,name:"Medan",lat:3.5952,lng:98.6722,color:"#22C55E",label:"🏁"},
+  {id:2,name:"Lubuk Pakam",lat:3.5032,lng:98.8615,color:"#F5A623",label:"1"},
+  {id:3,name:"Sei Rampah",lat:3.370,lng:99.020,color:"#3B82F6",label:"2"},
+  {id:4,name:"Tebing Tinggi",lat:3.3278,lng:99.1625,color:"#3B82F6",label:"3"},
+  {id:5,name:"Pematang Siantar",lat:2.9595,lng:99.0687,color:"#3B82F6",label:"4"},
+  {id:6,name:"Prapat",lat:2.662,lng:98.9418,color:"#3B82F6",label:"5"},
+  {id:7,name:"Tuktuk Siadong",lat:2.6403,lng:98.8164,color:"#F5A623",label:"🏝"},
+];
+
+const DEFAULT_TRIP = {
+  id:'trip_default',name:'Medan → Samosir',from:'Medan',to:'Tuktuk Siadong',
+  date:'2026-05-22',vehicle:'Mobil Pribadi',pax:2,status:'active',
+  desc:'Perjalanan liburan ke Danau Toba & Samosir',progress:20,
+  stops:STOPS_DATA.map(s=>s.name),
+};
+
+// ═══════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════
+const S = {
+  get:(k,def=null)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){console.warn('Storage full:',e);}},
+  del:(k)=>localStorage.removeItem(k),
+};
+
+function getTrips(){
+  let trips=S.get('tl_trips',[]);
+  if(!trips.find(t=>t.id==='trip_default')) trips=[DEFAULT_TRIP,...trips];
+  return trips;
+}
+function saveTrips(trips){S.set('tl_trips',trips);}
+function getSettings(){return S.get('tl_settings',{dist1:5,dist2:2,dist3:0.5,userName:'Traveler'});}
+function saveSettings2(s){S.set('tl_settings',s);}
+
+// ═══════════════════════════════════════════
+// PWA SETUP
+// ═══════════════════════════════════════════
+let deferredPrompt=null;
+
+function setupPWA(){
+  // Manifest
+  const svgIcon=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2307070F'/><text y='.9em' font-size='75' x='12'>🗺️</text></svg>`;
+  const manifest={name:'TravelLog — Personal Journey',short_name:'TravelLog',description:'Rencana & log perjalanan pribadi',start_url:'.',display:'standalone',orientation:'portrait-primary',background_color:'#07070F',theme_color:'#F5A623',icons:[{src:`data:image/svg+xml,${svgIcon}`,sizes:'any',type:'image/svg+xml'}]};
+  const mblob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  document.getElementById('pwaManifest').href=URL.createObjectURL(mblob);
+
+  // Service Worker
+  if('serviceWorker' in navigator){
+    const sw=`
+const CACHE='travellog-v2';
+const ASSETS=['/'];
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>new Response('Offline',{status:503}))));});
+`;
+    const swBlob=new Blob([sw],{type:'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob),{scope:'./'})
+      .then(()=>console.log('SW ok')).catch(e=>console.warn('SW:',e));
+  }
+
+  // Install prompt
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();
+    deferredPrompt=e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+  window.addEventListener('appinstalled',()=>{
+    document.getElementById('installBanner').classList.remove('show');
+    deferredPrompt=null;
+  });
+}
+
+function installPWA(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;});}
+  else alert('Untuk install:\n📱 Android Chrome: Menu → "Add to Home Screen"\n🍎 Safari iOS: Share → "Add to Home Screen"');
+}
+
+// ═══════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════
+let map,userMarker,notifEnabled=false;
+const notifiedStops=new Set();
+
+function initMap(){
+  map=L.map('map',{center:[3.1,98.9],zoom:8,zoomControl:true,attributionControl:false});
+  const settings=getSettings();
+  const gmKey=settings.gmApiKey||'';
+  if(gmKey){
+    // Google Maps tiles (if API key provided)
+    L.tileLayer(`https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&key=${gmKey}`,{maxZoom:20,subdomains:['mt0','mt1','mt2','mt3']}).addTo(map);
+  } else {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+  }
+  L.polyline(STOPS_DATA.map(s=>[s.lat,s.lng]),{color:'#F5A623',weight:3,opacity:.8,dashArray:'7,5'}).addTo(map);
+  STOPS_DATA.forEach(s=>{
+    const icon=L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],
+      html:`<div style="width:28px;height:28px;border-radius:50%;background:${s.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;border:2px solid rgba(255,255,255,.8);box-shadow:0 2px 10px rgba(0,0,0,.5);">${s.label}</div>`});
+    L.marker([s.lat,s.lng],{icon}).addTo(map).bindPopup(`<b>${s.name}</b>`);
+  });
+  startGPS();
+}
+
+function startGPS(){
+  if(!navigator.geolocation){document.getElementById('coordsText').textContent='GPS tidak tersedia';return;}
+  navigator.geolocation.watchPosition(pos=>{
+    const {latitude:lat,longitude:lng}=pos.coords;
+    document.getElementById('coordsText').innerHTML=`<span>${lat.toFixed(5)}</span>, <span>${lng.toFixed(5)}</span>`;
+    const gpsDot=L.divIcon({className:'',iconSize:[20,20],iconAnchor:[10,10],
+      html:`<div style="width:20px;height:20px;border-radius:50%;background:#22C55E;border:3px solid white;box-shadow:0 0 0 6px rgba(34,197,94,.2);"></div>`});
+    if(userMarker)userMarker.setLatLng([lat,lng]);
+    else userMarker=L.marker([lat,lng],{icon:gpsDot,zIndexOffset:1000}).addTo(map).bindPopup('<b>📍 Posisi Kamu Sekarang</b>');
+    if(notifEnabled)checkProximity(lat,lng);
+  },err=>{document.getElementById('coordsText').textContent='Aktifkan GPS di browser';},
+  {enableHighAccuracy:true,maximumAge:3000,timeout:8000});
+}
+
+function recenterMap(){
+  if(userMarker)map.setView(userMarker.getLatLng(),13,{animate:true});
+  else map.setView([3.1,98.9],8,{animate:true});
+}
+
+function openGoogleMapsRoute(){
+  window.open('https://www.google.com/maps/dir/Medan,+North+Sumatra/Tuktuk+Siadong,+Samosir+Regency,+North+Sumatra','_blank');
+}
+
+// PROXIMITY
+function haversine(lat1,lon1,lat2,lon2){
+  const R=6371,dL=(lat2-lat1)*Math.PI/180,dLn=(lon2-lon1)*Math.PI/180;
+  const a=Math.sin(dL/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLn/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function checkProximity(lat,lng){
+  const s=getSettings();
+  const thresholds=[
+    {dist:parseFloat(s.dist1||5),key:'1',type:'info',emoji:'🚗',msg:'km lagi! Siap-siap'},
+    {dist:parseFloat(s.dist2||2),key:'2',type:'warn',emoji:'⚠️',msg:'hampir sampai, persiapkan diri'},
+    {dist:parseFloat(s.dist3||0.5),key:'3',type:'danger',emoji:'🔴',msg:'SEKARANG! Siap berhenti'},
+  ];
+  STOPS_DATA.slice(1,-1).forEach(stop=>{
+    const d=haversine(lat,lng,stop.lat,stop.lng);
+    thresholds.forEach(t=>{
+      const key=stop.id+'_'+t.key;
+      if(d<=t.dist&&!notifiedStops.has(key)){
+        notifiedStops.add(key);
+        showProxToast(stop.name,d,t.type,t.emoji,t.msg);
+        sendBrowserNotif(stop.name,d,t.emoji);
+      }
+    });
+  });
+}
+
+function showProxToast(name,dist,type,emoji,msg){
+  const toast=document.getElementById('proxToast');
+  const distStr=dist<1?(dist*1000).toFixed(0)+' m':dist.toFixed(1)+' km';
+  const card=document.createElement('div');
+  card.className='prox-card '+type;
+  card.innerHTML='<div class="pc-head"><div class="pc-title">'+emoji+' '+name+'</div><div style="display:flex;align-items:center;gap:6px;"><div class="pc-dist">'+distStr+'</div><button class="pc-close" onclick="this.parentElement.parentElement.parentElement.remove()">x</button></div></div><div class="pc-body">Stop '+name+' '+msg+'</div>';
+  toast.appendChild(card);
+  setTimeout(()=>card.style.opacity='0',8000);
+  setTimeout(()=>card.remove(),8500);
+}
+
+function sendBrowserNotif(name,dist,emoji){
+  if(Notification.permission==='granted'){
+    const distStr=dist<1?(dist*1000).toFixed(0)+' meter':dist.toFixed(1)+' km';
+    new Notification(emoji+' '+name+' Sudah Dekat!',{
+      body:'Jarak '+distStr+' lagi. Siap-siap untuk berhenti.',
+      icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="75">🗺</text></svg>',
+      tag:name,
+    });
+  }
+}
+
+async function toggleNotifications(){
+  if(!notifEnabled){
+    if(Notification.permission==='default'){
+      const perm=await Notification.requestPermission();
+      if(perm!=='granted'){alert('Izin notifikasi ditolak. Aktifkan di pengaturan browser.');return;}
+    }
+    if(Notification.permission==='denied'){alert('Notifikasi diblokir. Aktifkan di pengaturan browser (klik ikon kunci di address bar).');return;}
+    notifEnabled=true;notifiedStops.clear();
+    const btn=document.getElementById('notifBtn');
+    btn.textContent='🔔 Notifikasi Aktif — Klik untuk matikan';
+    btn.classList.add('on');
+    showProxToast('Sistem','0','info','✅','Notifikasi jarak aktif!');
+  } else {
+    notifEnabled=false;
+    const btn=document.getElementById('notifBtn');
+    btn.textContent='🔔 Aktifkan Notifikasi Jarak';
+    btn.classList.remove('on');
+  }
+}
+
+// NAVIGATION
+function switchView(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  const navEl=document.getElementById('nav-'+view);
+  if(navEl)navEl.classList.add('active');
+  closeSidebar();
+  if(view==='trip')setTimeout(()=>map&&map.invalidateSize(),100);
+  if(view==='alltrips')renderAllTrips();
+  if(view==='gallery')renderGallery();
+  if(view==='addtrip')initAddTripForm();
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+// ALL TRIPS
+function renderAllTrips(){
+  const trips=getTrips();
+  document.getElementById('tripCount').textContent=trips.length+' perjalanan tersimpan';
+  const grid=document.getElementById('tripsGrid');
+  if(!trips.length){
+    grid.innerHTML='<div class="empty-state" style="grid-column:1/-1;"><div class="ei">🗺️</div><h3>Belum ada perjalanan</h3><p>Buat trip pertamamu!</p><button class="btn btn-a" onclick="switchView(\'addtrip\')">+ Buat Trip Baru</button></div>';
+    return;
+  }
+  const smap={active:'b-act',planned:'b-pln',completed:'b-don'};
+  const slbl={active:'🟢 Aktif',planned:'🔵 Planned',completed:'🟡 Selesai'};
+  grid.innerHTML=trips.map(t=>'<div class="trip-card '+(t.status==='active'?'active-trip':'')+'">'
+    +'<div class="tc-head"><div><div class="tc-route">'+t.from+' → '+t.to+'</div>'
+    +'<div class="tc-date">📅 '+(t.date||'—')+' · '+(t.vehicle||'—')+'</div></div>'
+    +'<div class="badge '+(smap[t.status]||'b-pln')+'" style="font-size:10px;">'+(slbl[t.status]||'—')+'</div></div>'
+    +'<div class="tc-stats">'
+    +'<div class="ts"><div class="ts-v">'+(t.stops?t.stops.length:0)+'</div><div class="ts-l">Stop</div></div>'
+    +'<div class="ts"><div class="ts-v">'+(t.progress||0)+'%</div><div class="ts-l">Progress</div></div>'
+    +'<div class="ts"><div class="ts-v">'+(t.pax||1)+'</div><div class="ts-l">Orang</div></div>'
+    +'</div>'
+    +'<div class="tc-prog-bar"><div class="tc-prog-fill" style="width:'+(t.progress||0)+'%"></div></div>'
+    +(t.desc?'<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">'+t.desc.slice(0,80)+(t.desc.length>80?'...':'')+'</div>':'')
+    +'<div class="tc-actions">'
+    +'<button class="btn btn-a" onclick="setActiveTrip(\''+t.id+'\')">🗺️ Lihat</button>'
+    +(t.id!=='trip_default'?'<button class="btn btn-r" onclick="deleteTrip(\''+t.id+'\')">🗑️ Hapus</button>':'')
+    +'</div></div>').join('');
+}
+
+function setActiveTrip(id){
+  const trips=getTrips();
+  trips.forEach(t=>t.status=t.id===id?'active':'planned');
+  saveTrips(trips);switchView('trip');
+}
+function deleteTrip(id){
+  if(!confirm('Hapus perjalanan ini?'))return;
+  saveTrips(getTrips().filter(t=>t.id!==id));
+  renderAllTrips();
+}
+
+// ADD TRIP
+let stopCount=0;
+function initAddTripForm(){
+  stopCount=0;
+  document.getElementById('stopsContainer').innerHTML='';
+  document.getElementById('nt-date').value=new Date().toISOString().split('T')[0];
+  updateStopCount();
+}
+function addStopField(){
+  stopCount++;updateStopCount();
+  const div=document.createElement('div');
+  div.className='stop-item';div.id='stop-'+stopCount;
+  div.innerHTML='<div class="stop-num-badge">📍 Stop '+stopCount+'</div>'
+    +'<button class="remove-stop" onclick="removeStop('+stopCount+')">✕</button>'
+    +'<div class="stop-row"><div class="fg"><label class="fl">Nama</label><input class="fi" id="sn-'+stopCount+'" placeholder="Nama tempat"/></div>'
+    +'<div class="fg"><label class="fl">Durasi</label><input class="fi" id="sd-'+stopCount+'" placeholder="15 mnt"/></div></div>'
+    +'<div class="fg" style="margin-top:8px;"><label class="fl">Tips</label><input class="fi" id="st-'+stopCount+'" placeholder="Tips singkat..."/></div>'
+    +'<div class="fg" style="margin-top:8px;"><label class="fl">Link Google Maps</label><input class="fi" id="sl-'+stopCount+'" placeholder="https://maps.app.goo.gl/..."/></div>';
+  document.getElementById('stopsContainer').appendChild(div);
+}
+function removeStop(n){document.getElementById('stop-'+n)?.remove();updateStopCount();}
+function updateStopCount(){document.getElementById('stopCount').textContent=document.querySelectorAll('.stop-item').length+' stop';}
+function saveNewTrip(){
+  const from=document.getElementById('nt-from').value.trim();
+  const to=document.getElementById('nt-to').value.trim();
+  if(!from||!to){alert('Isi kota asal dan tujuan!');return;}
+  const stops=[];
+  document.querySelectorAll('.stop-item').forEach(item=>{
+    const n=item.id.split('-')[1];
+    const name=document.getElementById('sn-'+n)?.value.trim();
+    if(name)stops.push({name,duration:document.getElementById('sd-'+n)?.value||'',tips:document.getElementById('st-'+n)?.value||'',link:document.getElementById('sl-'+n)?.value||''});
+  });
+  const trip={id:'trip_'+Date.now(),name:from+' → '+to,from,to,
+    date:document.getElementById('nt-date').value,
+    vehicle:document.getElementById('nt-vehicle').value,
+    pax:parseInt(document.getElementById('nt-pax').value)||1,
+    status:document.getElementById('nt-status').value,
+    desc:document.getElementById('nt-desc').value,
+    stops:stops.map(s=>s.name),stopsData:stops,progress:0,
+    createdAt:new Date().toISOString()};
+  const trips=getTrips();trips.push(trip);saveTrips(trips);
+  alert('Trip "'+trip.name+'" berhasil disimpan!');
+  switchView('alltrips');
+}
+function resetNewTripForm(){if(confirm('Reset form?'))initAddTripForm();}
+
+// GALLERY
+let allPhotos=[],activeFilter='all';
+function loadPhotos(){allPhotos=S.get('tl_photos',[]);}
+function savePhotos(){try{S.set('tl_photos',allPhotos);}catch(e){alert('Penyimpanan penuh!');allPhotos.pop();}}
+function renderGallery(){
+  loadPhotos();
+  document.getElementById('galleryCount').textContent=allPhotos.length+' foto tersimpan';
+  const trips=[...new Set(allPhotos.map(p=>p.trip))];
+  document.getElementById('galleryFilters').innerHTML=
+    '<button class="gf-btn '+(activeFilter==='all'?'active':'')+'" onclick="setGalleryFilter(\'all\')">Semua ('+allPhotos.length+')</button>'
+    +trips.map(t=>'<button class="gf-btn '+(activeFilter===t?'active':'')+'" onclick="setGalleryFilter(\''+t+'\')">'+t+' ('+allPhotos.filter(p=>p.trip===t).length+')</button>').join('');
+  const filtered=activeFilter==='all'?allPhotos:allPhotos.filter(p=>p.trip===activeFilter);
+  const grid=document.getElementById('photoGrid');
+  if(!filtered.length){
+    grid.innerHTML='<div class="upload-zone"><label style="cursor:pointer;display:block;"><div class="upload-icon">📸</div><div class="upload-text">Upload Foto Perjalanan</div><div class="upload-sub">Klik untuk pilih gambar<br>JPG, PNG, WEBP — Max 5MB</div><input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" style="display:none;"/></label></div>';
+    return;
+  }
+  grid.innerHTML=filtered.map(p=>'<div class="photo-item" onclick="openPhotoModal(\''+p.id+'\')"><img src="'+p.src+'" alt="'+p.name+'" loading="lazy"/><div class="photo-overlay"><div class="photo-lbl">'+p.name+'</div><div style="font-size:9px;color:rgba(255,255,255,.7);">'+p.trip+'</div><button onclick="event.stopPropagation();deletePhoto(\''+p.id+'\')" style="margin-top:6px;background:var(--red-dim);color:var(--red);border:none;border-radius:4px;font-size:10px;padding:3px 8px;cursor:pointer;">🗑️</button></div></div>').join('');
+}
+function setGalleryFilter(f){activeFilter=f;renderGallery();}
+async function handlePhotoUpload(e){
+  const files=[...e.target.files];
+  const trips=getTrips();
+  const tripName=trips.find(t=>t.status==='active')?.name||trips[0]?.name||'Trip';
+  for(const file of files){
+    if(file.size>5*1024*1024){alert(file.name+' terlalu besar (max 5MB)');continue;}
+    const src=await new Promise((res,rej)=>{const r=new FileReader();r.onload=x=>res(x.target.result);r.onerror=rej;r.readAsDataURL(file);});
+    allPhotos.unshift({id:'ph_'+Date.now()+'_'+Math.random().toString(36).slice(2),name:file.name.split('.')[0],src,trip:tripName,date:new Date().toLocaleDateString('id-ID'),size:file.size});
+  }
+  savePhotos();renderGallery();e.target.value='';
+}
+function openPhotoModal(id){
+  const p=allPhotos.find(x=>x.id===id);if(!p)return;
+  document.getElementById('pmImg').src=p.src;
+  document.getElementById('pmInfo').textContent=p.name+' · '+p.trip+' · '+p.date;
+  document.getElementById('photoModal').classList.add('show');
+}
+function closePhotoModal(){document.getElementById('photoModal').classList.remove('show');}
+function deletePhoto(id){if(!confirm('Hapus foto?'))return;allPhotos=allPhotos.filter(p=>p.id!==id);savePhotos();renderGallery();}
+
+// SETTINGS
+function openSettings(){
+  const s=getSettings();
+  document.getElementById('gmApiKey').value=s.gmApiKey||'';
+  document.getElementById('dist1').value=s.dist1||5;
+  document.getElementById('dist2').value=s.dist2||2;
+  document.getElementById('dist3').value=s.dist3||0.5;
+  document.getElementById('userName').value=s.userName||'';
+  document.getElementById('settingsModal').classList.add('show');
+}
+function closeSettings(){document.getElementById('settingsModal').classList.remove('show');}
+function saveSettings(){
+  const s={gmApiKey:document.getElementById('gmApiKey').value.trim(),dist1:parseFloat(document.getElementById('dist1').value),dist2:parseFloat(document.getElementById('dist2').value),dist3:parseFloat(document.getElementById('dist3').value),userName:document.getElementById('userName').value.trim()||'Traveler'};
+  saveSettings2(s);
+  const name=s.userName;
+  document.getElementById('userNameDisplay').textContent=name;
+  document.getElementById('userAvatar').textContent=name.charAt(0).toUpperCase();
+  closeSettings();
+  alert('Pengaturan tersimpan!'+(s.gmApiKey?'\nGoogle Maps API key disimpan. Refresh untuk menerapkan.':''));
+}
+
+// NOTES
+const NOTES_KEY='tl_notes_active';
+function loadNotes(){const n=localStorage.getItem(NOTES_KEY);if(n)document.getElementById('tripNotes').value=n;}
+function saveNotes(){
+  localStorage.setItem(NOTES_KEY,document.getElementById('tripNotes').value);
+  const btn=event.target;btn.textContent='Tersimpan!';setTimeout(()=>btn.textContent='💾 Simpan',1400);
+}
+function clearNotes(){if(confirm('Hapus catatan?')){document.getElementById('tripNotes').value='';localStorage.removeItem(NOTES_KEY);}}
+
+// AI
+const OR_KEY='tl_or_key';
+let aiLang='auto';
+function loadApiKey(){const k=localStorage.getItem(OR_KEY);if(k){document.getElementById('apiKeyIn').value=k;updateApiSt(true);}}
+function onKeyChange(){updateApiSt(document.getElementById('apiKeyIn').value.trim().length>10);}
+function saveApiKey(){
+  const k=document.getElementById('apiKeyIn').value.trim();if(!k){alert('Masukkan API key!');return;}
+  localStorage.setItem(OR_KEY,k);updateApiSt(true);
+  const btn=event.target;btn.textContent='Tersimpan!';setTimeout(()=>btn.textContent='💾 Simpan',1400);
+}
+function updateApiSt(ok){
+  const el=document.getElementById('apiSt'),chip=document.getElementById('apiChip');
+  if(ok){el.textContent='⬤ Aktif';el.className='api-st ok';chip.innerHTML='API: <span style="color:var(--green);">Aktif</span>';}
+  else{el.textContent='⬤ Belum diset';el.className='api-st no';chip.innerHTML='API: <span style="color:var(--red);">Belum diset</span>';}
+}
+function onModelChange(){
+  const isOnline=document.getElementById('mdlSel').value.includes(':online');
+  const wb=document.getElementById('webBadge');if(wb)wb.style.display=isOnline?'inline-flex':'none';
+
+  const opts={'nousresearch/hermes-3-llama-3.1-405b':'Hermes 3 (405B)','nousresearch/hermes-2-pro-llama-3.1-8b':'Hermes 2 Pro (8B)','nousresearch/hermes-2-theta-llama-3-8b':'Hermes 2 Theta','google/gemini-flash-1.5':'Gemini Flash 1.5','google/gemini-pro-1.5':'Gemini Pro 1.5','google/gemini-2.0-flash-001':'Gemini 2.0 Flash','meta-llama/llama-3.3-70b-instruct':'Llama 3.3 (70B)','anthropic/claude-3.5-haiku':'Claude 3.5 Haiku'};
+  document.getElementById('modelLabel').textContent=opts[document.getElementById('mdlSel').value]||'Model';
+}
+function setLang(l){
+  aiLang=l;['id','en','auto'].forEach(x=>document.getElementById('l'+x).classList.remove('active'));
+  document.getElementById('l'+l).classList.add('active');
+  document.getElementById('langLabel').textContent=l==='id'?'Indonesia':l==='en'?'English':'Auto';
+}
+function switchAiTab(t){
+  document.querySelectorAll('.at').forEach(a=>a.classList.remove('active'));
+  document.querySelectorAll('.atp').forEach(a=>a.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('atp-'+t).classList.add('active');
+}
+function toggleCC(inp){inp.parentElement.classList.toggle('sel',inp.checked);}
+
+async function callOR(messages,outId,onDone){
+  const apiKey=document.getElementById('apiKeyIn').value.trim()||localStorage.getItem(OR_KEY);
+  if(!apiKey){showAiErr(outId,'🔑 API Key belum diset!');return;}
+  const model=document.getElementById('mdlSel').value;
+  const out=document.getElementById(outId);
+  out.className=out.className.replace(/empty|loading/g,'').trim()+' loading';
+  out.innerHTML='<span class="ai-cursor"></span>';
+  try{
+    const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json','HTTP-Referer':window.location.href,'X-Title':'TravelLog'},
+      body:JSON.stringify({model,messages,stream:true,max_tokens:2000,temperature:0.7}),
+    });
+    if(!r.ok){const e=await r.json().catch(()=>({}));showAiErr(outId,'Error '+r.status+': '+(e?.error?.message||'Periksa API key.'));return;}
+    const reader=r.body.getReader();const dec=new TextDecoder();let full='';out.innerHTML='';
+    while(true){
+      const{done,value}=await reader.read();if(done)break;
+      const lines=dec.decode(value,{stream:true}).split('\n');
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;const data=line.slice(6).trim();if(data==='[DONE]')break;
+        try{const p=JSON.parse(data);const d=p.choices?.[0]?.delta?.content||'';if(d){full+=d;out.innerHTML=fmtAI(full)+'<span class="ai-cursor"></span>';out.scrollTop=out.scrollHeight;}}catch{}
+      }
+    }
+    out.innerHTML=fmtAI(full);out.className=out.className.replace('loading','').trim();
+    if(onDone)onDone(full);
+  }catch(e){showAiErr(outId,'Gagal: '+e.message);}
+}
+function fmtAI(t){return t.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');}
+function showAiErr(id,msg){const el=document.getElementById(id);el.className=el.className.replace('loading','').trim();el.innerHTML='<div style="color:var(--red);font-size:12px;">'+msg+'</div>';}
+
+async function runPlanner(){
+  const from=document.getElementById('pFrom').value.trim();const to=document.getElementById('pTo').value.trim();
+  if(!from||!to){alert('Isi kota asal dan tujuan!');return;}
+  const prefs=[...document.querySelectorAll('.cc input:checked')].map(i=>i.value);
+  const langI=aiLang==='en'?'Respond in English.':(aiLang==='id'?'Jawab dalam Bahasa Indonesia.':'Detect language and respond accordingly.');
+  const btn=document.getElementById('planBtn');btn.disabled=true;btn.textContent='Generating...';
+  await callOR([
+    {role:'system',content:'Kamu navigator perjalanan darat profesional di Sumatera Utara. Berikan rencana praktis dan detail. '+langI},
+    {role:'user',content:'Buat rencana perjalanan:\nRute: '+from+' → '+to+'\nTanggal: '+(document.getElementById('pDate').value||'Fleksibel')+'\nKendaraan: '+document.getElementById('pVeh').value+'\nPenumpang: '+document.getElementById('pPax').value+'\nIstirahat: '+document.getElementById('pRest').value+'\nPreferensi: '+prefs.join(', ')+'\nCatatan: '+(document.getElementById('pNotes').value||'-')+'\n\nSertakan: estimasi waktu total, daftar stop berurutan dengan waktu & durasi, tips per stop, peringatan jalan, estimasi BBM, dan rekomendasi kuliner.'},
+  ],'pOut',()=>{btn.disabled=false;btn.textContent='🚀 Generate Trip Plan';});
+  btn.disabled=false;btn.textContent='🚀 Generate Trip Plan';
+}
+function clearPOut(){const e=document.getElementById('pOut');e.className='ai-out empty';e.innerHTML='<div>✍️</div><div>Isi form lalu klik Generate</div>';}
+
+async function runSum(){
+  const inp=document.getElementById('sumIn').value.trim();if(!inp){alert('Masukkan catatan!');return;}
+  const tone=document.getElementById('toneS').value;
+  const langI=aiLang==='en'?'Write in English.':(aiLang==='id'?'Tulis dalam Bahasa Indonesia.':'Detect language.');
+  const btn=document.getElementById('sumBtn');btn.disabled=true;btn.textContent='Memproses...';
+  await callOR([
+    {role:'system',content:'Kamu penulis jurnal perjalanan berbakat. Ubah catatan kasar menjadi '+tone+' yang indah. '+langI},
+    {role:'user',content:'Ubah catatan berikut:\n\n'+inp},
+  ],'sumOut',null);
+  btn.disabled=false;btn.textContent='✨ Ringkas & Percantik';
+}
+
+function copyOut(id){
+  navigator.clipboard.writeText(document.getElementById(id).innerText)
+    .then(()=>{const btn=event.target;btn.textContent='Disalin!';setTimeout(()=>btn.textContent='📋 Copy',1400);})
+    .catch(()=>alert('Copy gagal.'));
+}
+function saveOutToNotes(id){
+  const txt=document.getElementById(id).innerText;
+  const existing=document.getElementById('tripNotes').value;
+  document.getElementById('tripNotes').value=existing?existing+'\n\n---\n'+txt:txt;
+  localStorage.setItem(NOTES_KEY,document.getElementById('tripNotes').value);
+  alert('Tersimpan ke catatan trip!');
+}
+function loadTripNotesToSum(){
+  document.getElementById('sumIn').value=localStorage.getItem(NOTES_KEY)||'(Catatan masih kosong)';
+}
+
+// CLOCK
+function updateTime(){
+  const now=new Date();
+  const el=document.getElementById('tripDate');
+  if(el)el.textContent=now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const cv=document.getElementById('clockVal');
+  if(cv)cv.textContent=now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  const ct=document.getElementById('currentTime');
+  if(ct)ct.textContent=now.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' WIB';
+}
+
+function shareTrip(){
+  if(navigator.share)navigator.share({title:'Trip Medan ke Samosir',text:'Cek rute perjalananku!',url:window.location.href});
+  else navigator.clipboard.writeText(window.location.href).then(()=>alert('Link disalin!'));
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded',()=>{
+  setupPWA();
+  updateTime();setInterval(updateTime,1000);
+  initMap();
+  loadNotes();
+  loadApiKey();
+  document.getElementById('pDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('nt-date').value=new Date().toISOString().split('T')[0];
+  const s=getSettings();
+  const name=s.userName||'Traveler';
+  document.getElementById('userNameDisplay').textContent=name;
+  document.getElementById('userAvatar').textContent=name.charAt(0).toUpperCase();
+  setTimeout(()=>{
+    const pf=document.getElementById('progressFill');
+    if(pf)pf.style.width='20%';
+    const pd1=document.getElementById('pd1');
+    if(pd1)pd1.classList.add('done');
+  },700);
+  document.getElementById('settingsModal').addEventListener('click',function(e){if(e.target===this)closeSettings();});
+  document.getElementById('tripNotes').addEventListener('input',function(){localStorage.setItem(NOTES_KEY,this.value);});
+});
+</script>
+</body>
+</html>
